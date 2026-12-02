@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>Pocket Ledger</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one centered column on phones, two columns (wallet | owed) from 860px. */
+:root {
+  --bg: #eef2f4;
+  --surface: #ffffff;
+  --surface-2: #f4f7f8;
+  --fg: #12202b;
+  --muted: #5d6f7c;
+  --line: #dbe3e8;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: #d9f0ec;
+  --pos: #15803d;
+  --neg: #b91c1c;
+  --neg-soft: #fde8e8;
+  --pos-soft: #def5e5;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d151b; --surface: #15212a; --surface-2: #1b2a35; --fg: #e8eff3; --muted: #93a6b3;
+    --line: #26384544; --accent: #2dd4bf; --accent-fg: #06201d; --accent-soft: #123a37;
+    --pos: #4ade80; --neg: #f87171; --neg-soft: #3b1c1f; --pos-soft: #14331f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d151b; --surface: #15212a; --surface-2: #1b2a35; --fg: #e8eff3; --muted: #93a6b3;
+  --line: #26384544; --accent: #2dd4bf; --accent-fg: #06201d; --accent-soft: #123a37;
+  --pos: #4ade80; --neg: #f87171; --neg-soft: #3b1c1f; --pos-soft: #14331f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; }
+h1 { font-family: var(--font-display); font-size: 1.5rem; margin: 0 0 16px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 1.05rem; margin: 0; letter-spacing: 0.01em; }
+.cols { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 860px) { .cols { grid-template-columns: 1fr 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-display); }
+.balance { font-size: 2.8rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; margin: 4px 0 16px; overflow-wrap: anywhere; }
+.balance.neg { color: var(--neg); }
+.owed-total { font-size: 1.4rem; font-weight: 600; }
+form { display: grid; gap: 10px; }
+.row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.row > * { min-width: 0; }
+@media (max-width: 420px) { .row.stack-sm { grid-template-columns: 1fr; } }
+input[type="text"], input[type="number"], input[type="search"] {
+  width: 100%; font: inherit; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 11px 12px; min-height: 44px;
+}
+input::placeholder { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; border-radius: 10px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-weight: 600; }
+button:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn-add { background: var(--pos-soft); color: var(--pos); border-color: transparent; font-size: 1.6rem; line-height: 1; }
+.btn-sub { background: var(--neg-soft); color: var(--neg); border-color: transparent; font-size: 1.6rem; line-height: 1; }
+.btn-small { min-height: 36px; padding: 0 12px; font-size: 0.85rem; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
+.list li { border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+.list li > * { min-width: 0; }
+.item-main { display: grid; gap: 2px; }
+.item-title { font-weight: 600; overflow-wrap: anywhere; }
+.item-sub { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.amt { font-weight: 600; white-space: nowrap; font-size: 1rem; }
+.amt.pos { color: var(--pos); }
+.amt.neg { color: var(--neg); }
+.empty { color: var(--muted); padding: 18px 0 4px; font-size: 0.92rem; }
+.history-wrap { max-height: 360px; overflow-y: auto; }
+.person { display: grid; gap: 10px; }
+.person-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.pay-form { display: grid; gap: 10px; background: var(--surface-2); border-radius: 10px; padding: 12px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; color: var(--muted); }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.pay-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.list li.person-li { display: block; }
+.paid-pill { font-size: 0.72rem; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.tools { display: flex; justify-content: flex-end; margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) { button { transition: border-color .15s, background .15s; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Pocket Ledger</h1>
+  <div class="cols">
+
+    <section class="card" aria-labelledby="wallet-h">
+      <div class="card-head"><h2 id="wallet-h">My Wallet</h2><span class="label">Cash on hand</span></div>
+      <div id="balance" class="balance num">€0.00</div>
+      <form id="wallet-form" autocomplete="off">
+        <div class="row stack-sm">
+          <input id="w-amount" type="text" inputmode="decimal" placeholder="Amount (€)" aria-label="Amount">
+          <input id="w-note" type="text" maxlength="60" placeholder="Note (optional)" aria-label="Note">
+        </div>
+        <div class="row">
+          <button type="button" id="btn-add" class="btn-add" aria-label="Add money">+</button>
+          <button type="button" id="btn-sub" class="btn-sub" aria-label="Subtract money">−</button>
+        </div>
+        <div id="w-error" class="item-sub" role="alert" hidden></div>
+      </form>
+      <div class="card-head" style="margin-top:20px;margin-bottom:0"><span class="label">History</span></div>
+      <div class="history-wrap"><ul id="history" class="list"></ul></div>
+      <div class="tools"><button type="button" id="clear-history" class="btn-small btn-ghost">Clear history</button></div>
+    </section>
+
+    <section class="card" aria-labelledby="owed-h">
+      <div class="card-head"><h2 id="owed-h">Money Owed to Me</h2><span class="label">Total</span></div>
+      <div id="owed-total" class="owed-total num" style="margin-top:-8px;margin-bottom:14px">€0.00</div>
+      <form id="owed-form" autocomplete="off">
+        <div class="row stack-sm">
+          <input id="o-name" type="text" maxlength="40" placeholder="Name" aria-label="Person's name">
+          <input id="o-amount" type="text" inputmode="decimal" placeholder="Amount (€)" aria-label="Amount owed">
+        </div>
+        <input id="o-note" type="text" maxlength="60" placeholder="Note (optional)" aria-label="Note">
+        <button type="submit" class="btn-primary">Add IOU</button>
+        <div id="o-error" class="item-sub" role="alert" hidden></div>
+      </form>
+      <ul id="owed" class="list"></ul>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = "pocketLedger.v1";
+  var state = { balance: 0, history: [], owed: [] }; // money stored in cents
+  var payingId = null;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && typeof d.balance === "number") state = { balance: d.balance, history: d.history || [], owed: d.owed || [] };
+      }
+    } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var fmt = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
+  function money(c) { return fmt.format(c / 100); }
+  function parse(str) {
+    var s = String(str).trim().replace(/\s/g, "").replace(",", ".");
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+    var c = Math.round(parseFloat(s) * 100);
+    return c > 0 ? c : null;
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function when(ts) {
+    return new Date(ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function showError(id, msg) { var n = document.getElementById(id); n.textContent = msg || ""; n.hidden = !msg; }
+
+  function addTx(cents, note) {
+    state.balance += cents;
+    state.history.unshift({ id: uid(), amount: cents, note: note || "", ts: Date.now() });
+    if (state.history.length > 500) state.history.length = 500;
+  }
+
+  function renderWallet() {
+    var b = document.getElementById("balance");
+    b.textContent = money(state.balance);
+    b.className = "balance num" + (state.balance < 0 ? " neg" : "");
+    var ul = document.getElementById("history");
+    ul.textContent = "";
+    if (!state.history.length) {
+      var e = el("li", "empty", "No transactions yet. Enter an amount above and tap + or − to start your log.");
+      e.style.border = "0"; e.style.padding = "12px 0 0";
+      ul.appendChild(e);
+    }
+    state.history.forEach(function (h) {
+      var li = el("li");
+      var main = el("div", "item-main");
+      main.appendChild(el("span", "item-title", h.note || (h.amount > 0 ? "Money in" : "Money out")));
+      main.appendChild(el("span", "item-sub", when(h.ts)));
+      li.appendChild(main);
+      li.appendChild(el("span", "amt num " + (h.amount > 0 ? "pos" : "neg"), (h.amount > 0 ? "+" : "−") + money(Math.abs(h.amount))));
+      ul.appendChild(li);
+    });
+    document.getElementById("clear-history").hidden = !state.history.length;
+  }
+
+  function renderOwed() {
+    var total = state.owed.reduce(function (s, o) { return s + o.amount; }, 0);
+    document.getElementById("owed-total").textContent = money(total);
+    var ul = document.getElementById("owed");
+    ul.textContent = "";
+    if (!state.owed.length) {
+      var e = el("li", "empty", "Nobody owes you anything. Add a name and amount above to track an IOU.");
+      e.style.border = "0"; e.style.padding = "12px 0 0";
+      ul.appendChild(e);
+      return;
+    }
+    state.owed.forEach(function (o) {
+      var li = el("li", "person-li");
+      var wrap = el("div", "person");
+      var top = el("div", "person-top");
+      var main = el("div", "item-main");
+      main.appendChild(el("span", "item-title", o.name));
+      main.appendChild(el("span", "item-sub", (o.note ? o.note + " · " : "") + when(o.ts)));
+      top.appendChild(main);
+      var right = el("div");
+      right.style.cssText = "display:flex;gap:10px;align-items:center";
+      right.appendChild(el("span", "amt num", money(o.amount)));
+      var pay = el("button", "btn-small", "Paid");
+      pay.type = "button";
+      pay.setAttribute("aria-label", "Record payment from " + o.name);
+      pay.addEventListener("click", function () { payingId = payingId === o.id ? null : o.id; renderOwed(); });
+      right.appendChild(pay);
+      top.appendChild(right);
+      wrap.appendChild(top);
+
+      if (payingId === o.id) {
+        var f = el("form", "pay-form");
+        var inp = el("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.id = "pay-amt";
+        inp.value = (o.amount / 100).toFixed(2);
+        inp.setAttribute("aria-label", "Amount paid");
+        var chkWrap = el("label", "check");
+        var chk = el("input"); chk.type = "checkbox"; chk.checked = true; chk.id = "pay-wallet";
+        chkWrap.appendChild(chk); chkWrap.appendChild(document.createTextNode("Add to my wallet"));
+        var err = el("div", "item-sub"); err.hidden = true;
+        var acts = el("div", "pay-actions");
+        var ok = el("button", "btn-primary btn-small", "Confirm"); ok.type = "submit";
+        var cancel = el("button", "btn-small", "Cancel"); cancel.type = "button";
+        cancel.addEventListener("click", function () { payingId = null; renderOwed(); });
+        acts.appendChild(ok); acts.appendChild(cancel);
+        f.appendChild(inp); f.appendChild(chkWrap); f.appendChild(err); f.appendChild(acts);
+        f.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var c = parse(inp.value);
+          if (c === null) { err.textContent = "Enter an amount like 12.50."; err.hidden = false; return; }
+          if (c > o.amount) { err.textContent = "That is more than they owe (" + money(o.amount) + ")."; err.hidden = false; return; }
+          if (chk.checked) addTx(c, "Paid by " + o.name);
+          o.amount -= c;
+          if (o.amount <= 0) state.owed = state.owed.filter(function (x) { return x.id !== o.id; });
+          payingId = null;
+          save(); renderWallet(); renderOwed();
+        });
+        wrap.appendChild(f);
+      }
+      li.appendChild(wrap);
+      ul.appendChild(li);
+    });
+    var pa = document.getElementById("pay-amt");
+    if (pa) { pa.focus(); pa.select(); }
+  }
+
+  function walletAction(sign) {
+    var c = parse(document.getElementById("w-amount").value);
+    if (c === null) { showError("w-error", "Enter an amount greater than zero, like 5 or 12.50."); return; }
+    showError("w-error", "");
+    addTx(sign * c, document.getElementById("w-note").value.trim());
+    document.getElementById("w-amount").value = "";
+    document.getElementById("w-note").value = "";
+    save(); renderWallet();
+  }
+
+  document.getElementById("btn-add").addEventListener("click", function () { walletAction(1); });
+  document.getElementById("btn-sub").addEventListener("click", function () { walletAction(-1); });
+  document.getElementById("wallet-form").addEventListener("submit", function (e) { e.preventDefault(); });
+  document.getElementById("w-amount").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); walletAction(1); } });
+
+  var confirmClear = false;
+  document.getElementById("clear-history").addEventListener("click", function (e) {
+    var b = e.currentTarget;
+    if (!confirmClear) { confirmClear = true; b.textContent = "Tap again to clear (balance stays)"; setTimeout(function () { confirmClear = false; b.textContent = "Clear history"; }, 3500); return; }
+    confirmClear = false; b.textContent = "Clear history";
+    state.history = []; save(); renderWallet();
+  });
+
+  document.getElementById("owed-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = document.getElementById("o-name").value.trim();
+    var c = parse(document.getElementById("o-amount").value);
+    if (!name) { showError("o-error", "Enter the person's name."); return; }
+    if (c === null) { showError("o-error", "Enter an amount greater than zero, like 20 or 7.50."); return; }
+    showError("o-error", "");
+    state.owed.unshift({ id: uid(), name: name, amount: c, note: document.getElementById("o-note").value.trim(), ts: Date.now() });
+    document.getElementById("o-name").value = "";
+    document.getElementById("o-amount").value = "";
+    document.getElementById("o-note").value = "";
+    save(); renderOwed();
+  });
+
+  load(); renderWallet(); renderOwed();
+})();
+</script>
+
+</body>
+</html>
